@@ -23,7 +23,8 @@ class PipelineOptions:
 
 
 def decision_paths(review_directory):
-    return [review_directory / settings.LSJ_DECISIONS_FILENAME, review_directory / settings.AMBIGUOUS_DECISIONS_FILENAME]
+    return [review_directory / settings.LSJ_DECISIONS_FILENAME,
+            review_directory / settings.AMBIGUOUS_DECISIONS_FILENAME]
 
 
 def report(matches, words, automatic, reviewed, pending, options):

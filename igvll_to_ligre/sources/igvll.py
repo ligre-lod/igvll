@@ -23,42 +23,46 @@ def is_subterm(predicate):
     return str(predicate).endswith("decomp:subterm") or str(predicate).endswith("decomp#subterm")
 
 
-def latin_words(graph):
-    latin = defaultdict(set)
+def connected_etymons(etymon, related):
+    connected, waiting = set(), [etymon]
+    while waiting:
+        current = waiting.pop()
+        if current not in connected:
+            connected.add(current)
+            waiting += related[current]
+    return connected
+
+
+def latin_words_by_etymon(graph):
+    latin_words = defaultdict(set)
     for entry in graph.subjects(RDF.type, ONTOLEX.LexicalEntry):
         word = graph.value(entry, RDFS.label)
         for etymology in graph.objects(entry, LEMON_ETY.etymology):
             for etymon in graph.objects(etymology, LEMON_ETY.etymon):
-                latin[etymon].add(str(word))
+                latin_words[etymon].add(str(word))
     related = defaultdict(set)
-    for subject, predicate, obj in graph:
+    for etymon, predicate, other in graph:
         if is_subterm(predicate) or predicate == LEMON_ETY.cognate:
-            related[obj].add(subject)
-            related[subject].add(obj)
+            related[other].add(etymon)
+            related[etymon].add(other)
     for etymon in list(related):
-        seen, todo = set(), [etymon]
-        while todo:
-            current = todo.pop()
-            if current in seen:
-                continue
-            seen.add(current)
-            todo += related[current]
-        if not latin[etymon]:
-            latin[etymon] = set().union(*(latin[e] for e in seen))
-    return latin
+        if not latin_words[etymon]:
+            latin_words[etymon] = set().union(
+                *(latin_words[connected] for connected in connected_etymons(etymon, related)))
+    return latin_words
 
 
 def lsj_link(graph, etymon):
-    for match, predicate in LSJ_LINK_TYPES:
+    for link_type, predicate in LSJ_LINK_TYPES:
         urns = tuple(sorted(str(urn) for urn in graph.objects(etymon, predicate)))
         if urns:
-            return match, urns
+            return link_type, urns
     return "none", ()
 
 
 def read_etymons(path):
     graph = Graph().parse(path, format="turtle")
-    latin = latin_words(graph)
+    latin_words = latin_words_by_etymon(graph)
     compounds = {subject for subject, predicate, _object in graph if is_subterm(predicate)}
     etymons = []
     for etymon in sorted(graph.subjects(RDF.type, LEMON_ETY.Etymon), key=str):
@@ -66,6 +70,6 @@ def read_etymons(path):
         if label is None:
             continue
         lsj_match, lsj_urns = lsj_link(graph, etymon)
-        etymons.append(Etymon(str(etymon), text_key(label), " ".join(sorted(latin.get(etymon, ()))),
+        etymons.append(Etymon(str(etymon), text_key(label), " ".join(sorted(latin_words.get(etymon, ()))),
                               etymon in compounds, lsj_match, lsj_urns))
     return etymons

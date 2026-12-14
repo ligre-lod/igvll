@@ -7,7 +7,7 @@ The IGVLL–LiGre data is licensed under the
 This covers:
 
 - the linkset `ttl/IGVLL_LiGre.ttl` and its description `ttl/IGVLL_LiGre_description.ttl`;
-- the review tables in `review/` (`unmatched.tsv`, `lsj_matches.tsv`, `corrections.tsv`).
+- the review tables in `review/` (`decisions_*.tsv`, `list_*.tsv`, `check_sample.tsv`).
 
 ## Source and attribution
 

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Optional
 
 from ..sources.igvll import Etymon
 from ..sources.ligre import LigreLemma
@@ -21,8 +20,7 @@ class Match:
     corrections: tuple
     status: str
     lemmas: tuple
-    lsj_headwords: tuple = ()
-    lsj_lemma: Optional[LigreLemma] = None
+    lsj_lemma: LigreLemma | None = None
 
     @property
     def lemma(self):
@@ -33,10 +31,10 @@ class Match:
 
 def match_through_lsj(etymon, lemma_bank, lsj_index):
     if etymon.lsj_match != "exact":
-        return (), None
-    headwords = tuple(word for word in map(lsj_index.headword, etymon.lsj_urns) if word)
-    lemmas = set().union(*(lemma_bank.lemmas(lemma_form(word)) for word in headwords)) if headwords else set()
-    return headwords, (lemmas.pop() if len(lemmas) == 1 else None)
+        return None
+    headwords = [word for word in map(lsj_index.headword, etymon.lsj_urns) if word]
+    lemmas = set().union(*(lemma_bank.lemmas(lemma_form(word)) for word in headwords))
+    return lemmas.pop() if len(lemmas) == 1 else None
 
 
 def match(etymon, lemma_bank, lsj_index):
@@ -46,7 +44,7 @@ def match(etymon, lemma_bank, lsj_index):
         return Match(etymon, corrected, corrections, COMPOUND, lemmas)
     if len(lemmas) == 1:
         return Match(etymon, corrected, corrections, BY_FORM, lemmas)
-    headwords, lsj_lemma = match_through_lsj(etymon, lemma_bank, lsj_index)
+    lsj_lemma = match_through_lsj(etymon, lemma_bank, lsj_index)
     if lsj_lemma is not None:
-        return Match(etymon, corrected, corrections, THROUGH_LSJ, lemmas, headwords, lsj_lemma)
+        return Match(etymon, corrected, corrections, THROUGH_LSJ, lemmas, lsj_lemma)
     return Match(etymon, corrected, corrections, SEVERAL if lemmas else NONE, lemmas)

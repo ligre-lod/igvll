@@ -34,7 +34,7 @@ several link to LSJ.
 | Option | Default |
 |---|---|
 | `--igvll` | `IGVLL.ttl` in a clone of the IGVLL repository next to `ligre-lod/` (`../../index-graecorum-vocabulorum/IGVLL.ttl`) |
-| `--ligre` | the lemma bank dump in `../ligre-webinterface/ligre_lemmabank/ttl/ligre_lemmabank.ttl` |
+| `--ligre` | the lemma bank dump in `../ligre_lemmabank/ttl/ligre_lemmabank.ttl` |
 | `--data-dir` | `data/`, which holds the LSJ index of [cite_lsj_cex](https://github.com/Eumaeus/cite_lsj_cex) at a fixed commit |
 | `--review-dir` | `review/` |
 | `--output-dir` | `ttl/` |
@@ -146,7 +146,7 @@ the lemma bank and run its check:
 
 ```bash
 uv run python scripts/export_ligre_corrections.py
-cp ligre_corrections/igvll-review.tsv ../ligre-webinterface/ligre_lemmabank/data/corrections/YYYY-MM-DD_igvll-review.tsv
+cp ligre_corrections/igvll-review.tsv ../ligre_lemmabank/data/corrections/YYYY-MM-DD_igvll-review.tsv
 ```
 
 Once a LiGre release contains the changes, the next run links the words of `lv` and `new`.

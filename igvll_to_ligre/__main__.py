@@ -15,7 +15,7 @@ def parse_arguments():
     parser.add_argument("--data-dir", type=Path, default=settings.DEFAULT_DATA_DIRECTORY,
                         help="holds the downloaded LSJ index")
     parser.add_argument("--review-dir", type=Path, default=settings.DEFAULT_REVIEW_DIRECTORY,
-                        help="where the review files are written")
+                        help="holds the decision files, which are filled in by hand, and the lists")
     parser.add_argument("--output-dir", type=Path, default=settings.DEFAULT_OUTPUT_DIRECTORY,
                         help="where the linkset is written")
     return parser.parse_args()

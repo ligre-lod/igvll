@@ -64,16 +64,14 @@ def write_rows(path, rows):
 
 
 def updated_rows(existing_rows, candidate_rows):
-    existing = {row["etymon"]: row for row in existing_rows}
-    keys = set()
+    existing_by_etymon = {row["etymon"]: row for row in existing_rows}
+    candidate_etymons = {candidate["etymon"] for candidate in candidate_rows}
     rows = []
     for candidate in candidate_rows:
-        keys.add(candidate["etymon"])
-        row = {**candidate}
-        if candidate["etymon"] in existing:
-            row.update({column: existing[candidate["etymon"]][column] for column in KEPT_COLUMNS})
-        rows.append(row)
-    rows += [row for key, row in existing.items() if key not in keys and row["decision"]]
+        filled_in = existing_by_etymon.get(candidate["etymon"], candidate)
+        rows.append({**candidate, **{column: filled_in[column] for column in KEPT_COLUMNS}})
+    rows += [row for etymon, row in existing_by_etymon.items()
+             if etymon not in candidate_etymons and row["decision"]]
     return sorted(rows, key=lambda row: (bool(row["decision"]), row["greek"], row["etymon"]))
 
 
@@ -86,9 +84,9 @@ def check_analysis(where, pos, gender):
 
 
 def reviewed_word(where, row, lemma_bank):
-    values = [decision.value for decision in Decision]
-    if row["decision"] not in values:
-        raise DecisionError(f"{where}: decision is one of {values} or empty, not {row['decision']!r}")
+    allowed_values = [decision.value for decision in Decision]
+    if row["decision"] not in allowed_values:
+        raise DecisionError(f"{where}: decision is one of {allowed_values} or empty, not {row['decision']!r}")
     decision = Decision(row["decision"])
     ligre_id = row["ligre_lemma"]
     lemma = lemma_bank.lemma(ligre_id) if ligre_id else None
