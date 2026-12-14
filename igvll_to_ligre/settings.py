@@ -4,7 +4,7 @@ REPOSITORY_DIRECTORY = Path(__file__).resolve().parent.parent
 LIGRE_LOD_DIRECTORY = REPOSITORY_DIRECTORY.parent
 
 DEFAULT_IGVLL_TURTLE = LIGRE_LOD_DIRECTORY.parent / "index-graecorum-vocabulorum" / "IGVLL.ttl"
-DEFAULT_LIGRE_TURTLE = LIGRE_LOD_DIRECTORY / "ligre-webinterface" / "ligre_lemmabank" / "ttl" / "ligre_lemmabank.ttl"
+DEFAULT_LIGRE_TURTLE = LIGRE_LOD_DIRECTORY / "ligre_lemmabank" / "ttl" / "ligre_lemmabank.ttl"
 
 DEFAULT_DATA_DIRECTORY = REPOSITORY_DIRECTORY / "data"
 DEFAULT_REVIEW_DIRECTORY = REPOSITORY_DIRECTORY / "review"

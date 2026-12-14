@@ -1,6 +1,7 @@
 import argparse
 import csv
 import sys
+from collections import Counter
 from pathlib import Path
 
 REPOSITORY_DIRECTORY = Path(__file__).resolve().parent.parent
@@ -13,6 +14,7 @@ from igvll_to_ligre.sources.ligre import LemmaBank
 
 COLUMNS = ["action", "ligre_id", "lemma", "pos", "gender", "new_lemma", "new_pos", "new_gender", "replaced_by",
            "reason", "evidence", "submitted_by"]
+ACTION_ORDER = ("correct", "add", "add-wr", "add-variant")
 
 
 def read_arguments():
@@ -58,64 +60,63 @@ def group_changes(words):
     return groups
 
 
-def current(lemma_bank, ligre_id):
+def current_values(lemma_bank, ligre_id):
     lemma = lemma_bank.lemma(ligre_id)
     return {"ligre_id": ligre_id, "lemma": lemma.label, "pos": lemma.tag, "gender": lemma.gender}
 
 
+def written_form_rows(lemma_bank, ligre_id, spelling):
+    if lemma_bank.has_written_form(ligre_id, spelling):
+        return
+    yield {"action": "add-wr", **current_values(lemma_bank, ligre_id), "new_lemma": spelling,
+           "reason": "spelling missing from LiGre"}
+
+
+def correct_rows(lemma_bank, ligre_id, spelling, pos, gender):
+    current = current_values(lemma_bank, ligre_id)
+    if (current["lemma"], current["pos"], current["gender"]) == (spelling, pos, gender):
+        return
+    yield {"action": "correct", **current, "new_lemma": spelling, "new_pos": pos, "new_gender": gender,
+           "reason": "wrong spelling in LiGre"}
+
+
+def added_lemma_rows(lemma_bank, spelling, pos, gender, variant_of):
+    new_values = {"new_lemma": spelling, "new_pos": pos, "new_gender": gender}
+    existing = lemma_bank.lemma_with(spelling, pos, gender)
+    if not existing:
+        yield {"action": "add", **new_values, "reason": "lemma missing from LiGre"}
+    if variant_of and not (existing and lemma_bank.are_variants(existing.lemma_id, variant_of)):
+        yield {"action": "add-variant", **current_values(lemma_bank, variant_of), **new_values,
+               "reason": "another inflected form of the same word, used as lemma"}
+
+
+ROWS_BY_ACTION = {"add-wr": written_form_rows, "correct": correct_rows, "add": added_lemma_rows}
+
+
 def correction_rows(groups, lemma_bank, submitted_by):
-    corrects, adds, written_forms, variants, skipped = [], [], [], [], []
-    for change, words in groups.items():
-        common = {"evidence": evidence_of(words), "submitted_by": submitted_by}
-        kind = change[0]
-        if kind == "add-wr":
-            _, ligre_id, spelling = change
-            if lemma_bank.has_written(ligre_id, spelling):
-                skipped.append(f"add-wr {ligre_id} {spelling}")
-                continue
-            written_forms.append({"action": "add-wr", **current(lemma_bank, ligre_id), "new_lemma": spelling,
-                                  "reason": "spelling missing from LiGre", **common})
-        elif kind == "correct":
-            _, ligre_id, spelling, pos, gender = change
-            now = current(lemma_bank, ligre_id)
-            if (now["lemma"], now["pos"], now["gender"]) == (spelling, pos, gender):
-                skipped.append(f"correct {ligre_id} {spelling}")
-                continue
-            corrects.append({"action": "correct", **now, "new_lemma": spelling, "new_pos": pos, "new_gender": gender,
-                             "reason": "wrong spelling in LiGre", **common})
-        else:
-            _, spelling, pos, gender, variant_of = change
-            existing = lemma_bank.lemma_with(spelling, pos, gender)
-            if existing:
-                skipped.append(f"add {spelling} {pos}")
-            else:
-                adds.append({"action": "add", "new_lemma": spelling, "new_pos": pos, "new_gender": gender,
-                             "reason": "lemma missing from LiGre", **common})
-            if not variant_of:
-                continue
-            if existing and lemma_bank.are_variants(existing.lemma_id, variant_of):
-                skipped.append(f"add-variant {variant_of} {spelling}")
-                continue
-            variants.append({"action": "add-variant", **current(lemma_bank, variant_of), "new_lemma": spelling,
-                             "new_pos": pos, "new_gender": gender,
-                             "reason": "another inflected form of the same word, used as lemma", **common})
-    return corrects + adds + written_forms + variants, skipped
+    rows, already_in_ligre = [], 0
+    for (action, *values), words in groups.items():
+        new_rows = list(ROWS_BY_ACTION[action](lemma_bank, *values))
+        expected = 2 if action == "add" and values[-1] else 1
+        already_in_ligre += expected - len(new_rows)
+        rows += [{**row, "evidence": evidence_of(words), "submitted_by": submitted_by} for row in new_rows]
+    return sorted(rows, key=lambda row: ACTION_ORDER.index(row["action"])), already_in_ligre
 
 
 def main():
     arguments = read_arguments()
     lemma_bank = LemmaBank.from_turtle(arguments.ligre)
     words = reviewed_words(decision_paths(arguments.review_dir), lemma_bank)
-    rows, skipped = correction_rows(group_changes(words), lemma_bank, arguments.submitted_by)
+    rows, already_in_ligre = correction_rows(group_changes(words), lemma_bank, arguments.submitted_by)
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
     with arguments.output.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, COLUMNS, delimiter="\t", lineterminator="\n", restval="")
         writer.writeheader()
         writer.writerows(rows)
-    counts = {action: sum(row["action"] == action for row in rows) for action in ("correct", "add", "add-wr", "add-variant")}
+    counts = Counter(row["action"] for row in rows)
     print(f"Wrote {len(rows)} LiGre corrections to {arguments.output}: "
-          + ", ".join(f"{count} {action}" for action, count in counts.items())
-          + f"; {len(skipped)} changes are already in the LiGre dump and left out")
+          + ", ".join(f"{counts[action]} {action}" for action in ACTION_ORDER)
+          + f"; {already_in_ligre} changes are already in the LiGre dump and left out")
 
 
 if __name__ == "__main__":

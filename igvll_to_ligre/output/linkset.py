@@ -1,7 +1,7 @@
 import sys
 
 from .. import settings
-from ..linking.decisions import linked_lemma
+from ..linking.decisions import Decision, linked_lemma
 from ..linking.matcher import BY_FORM
 from ..rdf import local_name
 from .description import describe_linkset
@@ -16,7 +16,7 @@ def reviewed_links(words, lemma_bank, automatic):
     for word in words:
         lemma = linked_lemma(word, lemma_bank)
         if lemma is None:
-            if word.decision.value in ("lv", "new"):
+            if word.decision in (Decision.LV, Decision.NEW):
                 pending.append(word)
             continue
         if word.etymon in automatic:
