@@ -80,8 +80,8 @@ It is part of the LiGre Knowledge Base. The metadata is set in `igvll_to_ligre/s
 
 A release is tagged `vX.Y.Z` with the version in `LINKSET_VERSION` (`igvll_to_ligre/settings.py`), so that the
 download URL in the description points to the linkset of that release, and its changes are listed in
-`CHANGELOG.md`. The LiGre endpoint serves a release once its two files are copied into `ttl/linksets/` of the
-[lemma bank](https://github.com/ligre-lod/ligre_lemmabank) (see *Linksets in the endpoint* in its README).
+`CHANGELOG.md`. LiGre includes a release once its two files are copied into `ttl/linksets/` of the
+[lemma bank](https://github.com/ligre-lod/ligre_lemmabank) and the lemma bank has a new release (see its `RELEASING.md`).
 
 Releases are archived on Zenodo through the GitHub integration, with the metadata in `.zenodo.json`; the citation
 metadata is in `CITATION.cff`.
